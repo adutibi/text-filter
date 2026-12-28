@@ -1,0 +1,60 @@
+name: Performance
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  performance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore
+        run: dotnet restore TextFilter.sln
+
+      - name: Build
+        run: dotnet build TextFilter.sln --configuration Release --no-restore
+
+      - name: Download main baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p baseline
+          run_id="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow performance.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')"
+          if [ -z "$run_id" ]; then
+            echo "No previous successful performance run on main."
+            exit 0
+          fi
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name perf-results --dir baseline
+
+      - name: Run performance checks
+        run: |
+          if [ -f baseline/perf-results.json ]; then
+            python .github/scripts/run-performance.py --baseline baseline/perf-results.json --output perf-results.json
+          else
+            python .github/scripts/run-performance.py --output perf-results.json
+          fi
+
+      - name: Upload performance results
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-results
+          path: perf-results.json
+          if-no-files-found: error

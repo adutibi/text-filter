@@ -6,3 +6,6 @@ obj/
 TestResults/
 logs/
 *.log
+.perf/
+perf-results.json
+baseline/
