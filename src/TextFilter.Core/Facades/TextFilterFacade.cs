@@ -32,12 +32,15 @@ internal sealed class TextFilterFacade : ITextFilterFacade
         }
     }
 
-    public TextFilterResult ProcessFile(string path)
+    public TextFilterResult ProcessFile(string path) =>
+        ProcessFile(path, progress: null);
+
+    public TextFilterResult ProcessFile(string path, IProgress<int>? progress)
     {
         try
         {
             _logger.Trace($"Facade starting file processing for '{path}'.");
-            return _processor.ProcessFile(path);
+            return _processor.ProcessFile(path, progress);
         }
         catch (Exception exception)
         {

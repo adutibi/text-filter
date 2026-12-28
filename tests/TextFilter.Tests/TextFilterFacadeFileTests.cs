@@ -109,6 +109,33 @@ public class TextFilterFacadeFileTests
     }
 
     [Fact]
+    public void ProcessFile_WhenProgressIsRequested_ReportsCompletion()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"progress-{Guid.NewGuid():N}.txt");
+        File.WriteAllText(path, string.Join(" ", Enumerable.Repeat("sky clean", 200)));
+        try
+        {
+            var reported = new List<int>();
+            var options = new ProcessingOptions
+            {
+                LargeFileThresholdBytes = 0,
+                ChunkSizeChars = 64,
+                UseParallel = true
+            };
+            var result = TextFilterFactory.CreateDefault(options).ProcessFile(path, new RecordingProgress(reported));
+
+            Assert.True(result.Succeeded);
+            Assert.Equal(0, reported[0]);
+            Assert.Equal(100, reported[^1]);
+            Assert.True(reported.SequenceEqual(reported.OrderBy(value => value)));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void ProcessFile_WhenSequentialAndParallel_ReturnTheSameText()
     {
         var path = Path.Combine(Path.GetTempPath(), $"modes-{Guid.NewGuid():N}.txt");
@@ -221,6 +248,18 @@ public class TextFilterFacadeFileTests
         catch (Exception)
         {
         }
+    }
+
+    private sealed class RecordingProgress : IProgress<int>
+    {
+        private readonly List<int> _reported;
+
+        internal RecordingProgress(List<int> reported)
+        {
+            _reported = reported;
+        }
+
+        public void Report(int value) => _reported.Add(value);
     }
 
     private static TextFilterResult ProcessWithMode(string path, bool useParallel) =>

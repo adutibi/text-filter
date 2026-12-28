@@ -33,6 +33,16 @@ dotnet run --project src/TextFilter.Console -- --path input.txt --parallel
 
 Small files are read and filtered in one pass. Files of 1 MB or more are split into chunks that always end on whitespace, then processed in rounds. By default those rounds filter chunks in parallel, and the results stay in the original order. `--sequential` keeps the chunked rounds single-threaded. `--parallel` forces the chunked parallel path even for small files.
 
+While a file is processed, the console writes a progress bar to standard error:
+
+```text
+[##########----------]  50%
+```
+
+The filtered text stays on standard output, so redirecting the result does not hide the progress bar.
+
+After processing, standard error also reports the start time, end time, and completion time.
+
 ## File errors
 
 The app exits with a non-zero code and a short message when the path is missing, invalid, a directory, unreadable, locked, or access is denied.

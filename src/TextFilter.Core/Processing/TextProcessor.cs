@@ -46,14 +46,19 @@ internal sealed class TextProcessor : ITextProcessor
         }
     }
 
-    public TextFilterResult ProcessFile(string path)
+    public TextFilterResult ProcessFile(string path) =>
+        ProcessFile(path, progress: null);
+
+    public TextFilterResult ProcessFile(string path, IProgress<int>? progress)
     {
         try
         {
+            progress?.Report(0);
             using var file = _fileReader.Open(path);
             var output = file.Length >= _options.LargeFileThresholdBytes
-                ? ProcessLargeFile(file.Reader)
+                ? ProcessLargeFile(file.Reader, file.Length, progress)
                 : ProcessSmallFile(file.Reader);
+            progress?.Report(100);
             return TextFilterResult.Success(output);
         }
         catch (FileAccessException exception)
@@ -75,11 +80,12 @@ internal sealed class TextProcessor : ITextProcessor
     private string ProcessSmallFile(TextReader reader) =>
         _pipeline.Apply(reader.ReadToEnd());
 
-    private string ProcessLargeFile(TextReader reader)
+    private string ProcessLargeFile(TextReader reader, long fileLength, IProgress<int>? progress)
     {
         var survivors = new List<string>();
         var batchSize = GetBatchSize();
         var batch = new List<string>(batchSize);
+        long processedChars = 0;
 
         foreach (var chunk in _chunkReader.ReadChunks(reader, _options.ChunkSizeChars))
         {
@@ -90,6 +96,8 @@ internal sealed class TextProcessor : ITextProcessor
             }
 
             survivors.AddRange(FilterChunkBatch(batch));
+            processedChars += CountChars(batch);
+            ReportProgress(progress, processedChars, fileLength);
             batch.Clear();
         }
 
@@ -99,6 +107,28 @@ internal sealed class TextProcessor : ITextProcessor
         }
 
         return string.Join(" ", survivors);
+    }
+
+    private static long CountChars(IReadOnlyList<string> batch)
+    {
+        long total = 0;
+        foreach (var chunk in batch)
+        {
+            total += chunk.Length;
+        }
+
+        return total;
+    }
+
+    private static void ReportProgress(IProgress<int>? progress, long processedChars, long fileLength)
+    {
+        if (progress is null || fileLength <= 0)
+        {
+            return;
+        }
+
+        var percent = (int)Math.Min(99, processedChars * 100 / fileLength);
+        progress.Report(percent);
     }
 
     private int GetBatchSize() =>

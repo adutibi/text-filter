@@ -24,13 +24,34 @@ public static class App
                 return 1;
             }
 
-            return WriteResult(TextFilterFactory.CreateDefault(options).ProcessFile(path), output, error);
+            return Process(path, options, output, error);
         }
         catch (Exception)
         {
             error.WriteLine("An unexpected error occurred while processing the file.");
             return 1;
         }
+    }
+
+    private static int Process(
+        string path,
+        ProcessingOptions options,
+        TextWriter output,
+        TextWriter error)
+    {
+        var started = DateTime.Now;
+        error.WriteLine($"Start time: {started:yyyy-MM-dd HH:mm:ss.fff}");
+        var progress = new ConsoleProgress(error);
+        var result = TextFilterFactory.CreateDefault(options).ProcessFile(path, progress);
+        progress.Finish();
+        WriteTiming(error, started, DateTime.Now);
+        return WriteResult(result, output, error);
+    }
+
+    private static void WriteTiming(TextWriter error, DateTime started, DateTime ended)
+    {
+        error.WriteLine($"End time: {ended:yyyy-MM-dd HH:mm:ss.fff}");
+        error.WriteLine($"Completion time: {ended - started}");
     }
 
     private static int WriteResult(TextFilterResult result, TextWriter output, TextWriter error)
