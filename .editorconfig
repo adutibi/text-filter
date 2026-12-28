@@ -1,0 +1,21 @@
+root = true
+
+[*.cs]
+dotnet_code_quality.CA1502.threshold = 10
+dotnet_diagnostic.CA1502.severity = error
+dotnet_diagnostic.S3267.severity = none
+dotnet_diagnostic.S3871.severity = none
+dotnet_diagnostic.S4456.severity = none
+
+[src/**/*.cs]
+dotnet_diagnostic.S107.severity = error
+dotnet_diagnostic.S134.severity = error
+dotnet_diagnostic.S138.severity = error
+dotnet_diagnostic.S1541.severity = error
+
+[tests/**/*.cs]
+dotnet_diagnostic.S107.severity = error
+dotnet_diagnostic.S108.severity = none
+dotnet_diagnostic.S134.severity = error
+dotnet_diagnostic.S138.severity = none
+dotnet_diagnostic.S1541.severity = error

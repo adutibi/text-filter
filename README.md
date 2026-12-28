@@ -1,0 +1,48 @@
+# Text Filter
+
+C# console application that reads a text file, applies three word filters, and prints the surviving words.
+
+The processing library is `TextFilter.Core`. The console host calls that library through a facade.
+
+## Filters
+
+Words are split on whitespace. Leading and trailing punctuation is ignored when testing a word; inner punctuation and apostrophes are kept. Matching is case-insensitive. `y` is not treated as a vowel.
+
+1. **Filter 1** removes a word when the centre of the word contains a vowel (`a`, `e`, `i`, `o`, `u`). Odd-length words use the centre letter (`clean` → `e`). Even-length words use the centre two letters (`what` → `ha`).
+2. **Filter 2** removes words whose length is less than 3.
+3. **Filter 3** removes words that contain the letter `t`.
+
+Surviving original tokens are printed on one line, separated by a single space.
+
+`the` and `rather` survive Filter 1, but the full pipeline still removes them because they contain `t`.
+
+## Run
+
+```powershell
+dotnet run --project src/TextFilter.Console -- --path input.txt
+```
+
+If `--path` is omitted, the app reads `input.txt` from the current directory.
+
+```powershell
+dotnet run --project src/TextFilter.Console -- --path input.txt --sequential
+dotnet run --project src/TextFilter.Console -- --path input.txt --parallel
+```
+
+## Large files
+
+Small files are read and filtered in one pass. Files of 1 MB or more are split into chunks that always end on whitespace, then processed in rounds. By default those rounds filter chunks in parallel, and the results stay in the original order. `--sequential` keeps the chunked rounds single-threaded. `--parallel` forces the chunked parallel path even for small files.
+
+## File errors
+
+The app exits with a non-zero code and a short message when the path is missing, invalid, a directory, unreadable, locked, or access is denied.
+
+Encoding: UTF-8 or UTF-16 BOM is detected automatically. Otherwise the file is read as UTF-8. Invalid UTF-8 bytes are replaced.
+
+## Tests
+
+```powershell
+dotnet test tests/TextFilter.Tests.sln
+```
+
+GitHub Actions runs the product build and the test solution on every push and pull request. A compile error, complexity violation, or failing test fails the workflow.
