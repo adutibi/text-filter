@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+version="${RELEASE_VERSION:?RELEASE_VERSION is required}"
+
 package_runtime() {
   local runtime="$1"
   local publish_dir="publish/${runtime}"
-  local package_dir="package/${runtime}"
+  local package_name="text-filter-${version}-${runtime}"
+  local package_dir="package/${package_name}"
 
   rm -rf "$publish_dir" "$package_dir"
   mkdir -p "$package_dir/dlls"
@@ -34,8 +37,8 @@ EOF
     chmod +x "$package_dir/TextFilter.Console" "$package_dir/dlls/TextFilter.Console"
   fi
 
-  rm -f "text-filter-${runtime}.zip"
-  (cd package && zip -r "../text-filter-${runtime}.zip" "$runtime")
+  rm -f "text-filter-${version}-${runtime}.zip"
+  (cd package && zip -r "../text-filter-${version}-${runtime}.zip" "$package_name")
 }
 
 package_runtime win-x64

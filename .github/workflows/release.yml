@@ -60,8 +60,17 @@ jobs:
         with:
           dotnet-version: 9.0.x
 
+      - name: Set release version
+        if: steps.gates.outputs.ready == 'true'
+        id: version
+        run: |
+          count="$(git rev-list --count HEAD)"
+          echo "tag=v0.1.${count}" >> "$GITHUB_OUTPUT"
+
       - name: Publish release packages
         if: steps.gates.outputs.ready == 'true'
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.tag }}
         run: bash .github/scripts/package-release.sh
 
       - name: Create GitHub release
@@ -69,13 +78,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.event.workflow_run.head_sha }}
+          TAG: ${{ steps.version.outputs.tag }}
         run: |
-          count="$(git rev-list --count HEAD)"
-          tag="v0.1.${count}"
-          gh release create "$tag" \
+          gh release create "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$SHA" \
-            --title "$tag" \
+            --title "$TAG" \
             --notes "Automated release for ${SHA}. CI and Performance both passed." \
-            text-filter-win-x64.zip \
-            text-filter-linux-x64.zip
+            "text-filter-${TAG}-win-x64.zip" \
+            "text-filter-${TAG}-linux-x64.zip"

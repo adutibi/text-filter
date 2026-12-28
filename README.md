@@ -55,12 +55,12 @@ The medians are compared with the last successful `Performance` run on `main`. T
 
 ## Releases
 
-A separate GitHub Actions workflow, `Release`, runs after `CI` or `Performance` finishes on `main`. It creates a GitHub release only when both workflows have succeeded for that commit. Each release is tagged `v0.1.<commit-count>` and includes self-contained Windows and Linux packages of the console app.
+A separate GitHub Actions workflow, `Release`, runs after `CI` or `Performance` finishes on `main`. It creates a GitHub release only when both workflows have succeeded for that commit. Each release is tagged `v0.1.<commit-count>` and includes self-contained Windows and Linux packages of the console app. The zip name and the folder inside it include that version, for example `text-filter-v0.1.10-win-x64.zip`.
 
 Each package keeps the launcher and `input.txt` at the top level. The application DLLs and runtime files are in a `dlls` folder, because the .NET host loads those files from the same directory as the executable.
 
 ```text
-win-x64/
+text-filter-v0.1.10-win-x64/
   TextFilter.Console.cmd
   input.txt
   dlls/
