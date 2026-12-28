@@ -9,3 +9,7 @@ logs/
 .perf/
 perf-results.json
 baseline/
+publish/
+text-filter-win-x64.zip
+text-filter-linux-x64.zip
+

@@ -52,3 +52,7 @@ GitHub Actions runs the product build and the test solution on every push and pu
 A separate GitHub Actions workflow, `Performance`, builds the console app in Release and runs the compiled assembly. It generates two deterministic input files: about 256 KB for the small-file path, and about 2 MB for the large-file path. Each file gets one warmup run and five timed runs. The workflow keeps the median.
 
 The medians are compared with the last successful `Performance` run on `main`. The workflow fails if either median is more than 25% slower. The first run on `main` records the times and passes, because there is no earlier baseline.
+
+## Releases
+
+A separate GitHub Actions workflow, `Release`, runs after `CI` or `Performance` finishes on `main`. It creates a GitHub release only when both workflows have succeeded for that commit. Each release is tagged `v0.1.<commit-count>` and includes self-contained Windows and Linux packages of the console app.

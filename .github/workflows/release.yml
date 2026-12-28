@@ -1,0 +1,87 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI, Performance]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: release-${{ github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the tested commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+
+      - name: Wait for CI and Performance
+        id: gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          latest_conclusion() {
+            gh run list --repo "$GITHUB_REPOSITORY" --commit "$SHA" --workflow "$1" --limit 1 --json conclusion,status --jq '.[0] | if .status == "completed" then .conclusion else "pending" end'
+          }
+
+          ci="$(latest_conclusion CI)"
+          performance="$(latest_conclusion Performance)"
+          echo "CI: ${ci:-missing}"
+          echo "Performance: ${performance:-missing}"
+
+          if [ "$ci" != "success" ] || [ "$performance" != "success" ]; then
+            echo "Release skipped until both CI and Performance succeed for $SHA."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          if git tag --points-at "$SHA" | grep -q .; then
+            echo "Release skipped because $SHA is already tagged."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Set up .NET
+        if: steps.gates.outputs.ready == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Publish release packages
+        if: steps.gates.outputs.ready == 'true'
+        run: |
+          dotnet publish src/TextFilter.Console/TextFilter.Console.csproj --configuration Release --runtime win-x64 --self-contained true --output publish/win-x64
+          dotnet publish src/TextFilter.Console/TextFilter.Console.csproj --configuration Release --runtime linux-x64 --self-contained true --output publish/linux-x64
+          cp input.txt publish/win-x64/input.txt
+          cp input.txt publish/linux-x64/input.txt
+          (cd publish && zip -r ../text-filter-win-x64.zip win-x64)
+          (cd publish && zip -r ../text-filter-linux-x64.zip linux-x64)
+
+      - name: Create GitHub release
+        if: steps.gates.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          count="$(git rev-list --count HEAD)"
+          tag="v0.1.${count}"
+          gh release create "$tag" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$SHA" \
+            --title "$tag" \
+            --notes "Automated release for ${SHA}. CI and Performance both passed." \
+            text-filter-win-x64.zip \
+            text-filter-linux-x64.zip
