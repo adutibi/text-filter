@@ -85,7 +85,7 @@ def require_file_sizes(small_path: Path, large_path: Path) -> None:
 def run_once(app: Path, input_path: Path, stdout_path: Path) -> None:
     with stdout_path.open("w", encoding="utf-8") as stdout_handle:
         completed = subprocess.run(
-            ["dotnet", str(app), "--path", str(input_path)],
+            ["dotnet", str(app), "--path", str(input_path), "--quiet"],
             stdout=stdout_handle,
             stderr=subprocess.PIPE,
             text=True,

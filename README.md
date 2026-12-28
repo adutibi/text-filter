@@ -43,6 +43,8 @@ The filtered text stays on standard output, so redirecting the result does not h
 
 After processing, standard error also reports the start time, end time, and completion time.
 
+`--quiet` turns off the progress bar and timing output. The performance workflow uses that option so the timed runs measure filtering rather than console progress updates.
+
 ## File errors
 
 The app exits with a non-zero code and a short message when the path is missing, invalid, a directory, unreadable, locked, or access is denied.

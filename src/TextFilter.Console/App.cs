@@ -5,7 +5,7 @@ namespace TextFilter.Console;
 
 public static class App
 {
-    private const string Usage = "Usage: TextFilter --path <file> [--sequential|--parallel]";
+    private const string Usage = "Usage: TextFilter --path <file> [--sequential|--parallel] [--quiet]";
 
     public static int Run(string[] args, TextWriter output, TextWriter error)
     {
@@ -17,14 +17,14 @@ public static class App
                 return 0;
             }
 
-            if (!TryParseArguments(args, out var path, out var options, out var parseError))
+            if (!TryParseArguments(args, out var path, out var options, out var quiet, out var parseError))
             {
                 error.WriteLine(parseError);
                 error.WriteLine(Usage);
                 return 1;
             }
 
-            return Process(path, options, output, error);
+            return Process(path, options, quiet, output, error);
         }
         catch (Exception)
         {
@@ -36,9 +36,15 @@ public static class App
     private static int Process(
         string path,
         ProcessingOptions options,
+        bool quiet,
         TextWriter output,
         TextWriter error)
     {
+        if (quiet)
+        {
+            return WriteResult(TextFilterFactory.CreateDefault(options).ProcessFile(path), output, error);
+        }
+
         var started = DateTime.Now;
         error.WriteLine($"Start time: {started:yyyy-MM-dd HH:mm:ss.fff}");
         var progress = new ConsoleProgress(error);
@@ -70,10 +76,12 @@ public static class App
         string[] args,
         out string path,
         out ProcessingOptions options,
+        out bool quiet,
         out string error)
     {
         path = "input.txt";
         options = new ProcessingOptions();
+        quiet = false;
         error = string.Empty;
 
         var flags = new ArgumentFlags();
@@ -93,6 +101,7 @@ public static class App
 
         path = flags.Path ?? "input.txt";
         options = BuildOptions(flags);
+        quiet = flags.Quiet;
         return true;
     }
 
@@ -135,6 +144,12 @@ public static class App
             return true;
         }
 
+        if (argument.Equals("--quiet", StringComparison.OrdinalIgnoreCase))
+        {
+            flags.Quiet = true;
+            return true;
+        }
+
         return false;
     }
 
@@ -174,6 +189,8 @@ public static class App
         public bool Sequential { get; set; }
 
         public bool Parallel { get; set; }
+
+        public bool Quiet { get; set; }
 
         public string? Path { get; set; }
     }
