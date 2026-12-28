@@ -56,3 +56,19 @@ The medians are compared with the last successful `Performance` run on `main`. T
 ## Releases
 
 A separate GitHub Actions workflow, `Release`, runs after `CI` or `Performance` finishes on `main`. It creates a GitHub release only when both workflows have succeeded for that commit. Each release is tagged `v0.1.<commit-count>` and includes self-contained Windows and Linux packages of the console app.
+
+Each package keeps the launcher and `input.txt` at the top level. The application DLLs and runtime files are in a `dlls` folder, because the .NET host loads those files from the same directory as the executable.
+
+```text
+win-x64/
+  TextFilter.Console.cmd
+  input.txt
+  dlls/
+    TextFilter.Console.exe
+    TextFilter.Core.dll
+    ...
+```
+
+```powershell
+.\TextFilter.Console.cmd --path input.txt
+```

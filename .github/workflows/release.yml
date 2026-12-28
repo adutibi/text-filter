@@ -62,13 +62,7 @@ jobs:
 
       - name: Publish release packages
         if: steps.gates.outputs.ready == 'true'
-        run: |
-          dotnet publish src/TextFilter.Console/TextFilter.Console.csproj --configuration Release --runtime win-x64 --self-contained true --output publish/win-x64
-          dotnet publish src/TextFilter.Console/TextFilter.Console.csproj --configuration Release --runtime linux-x64 --self-contained true --output publish/linux-x64
-          cp input.txt publish/win-x64/input.txt
-          cp input.txt publish/linux-x64/input.txt
-          (cd publish && zip -r ../text-filter-win-x64.zip win-x64)
-          (cd publish && zip -r ../text-filter-linux-x64.zip linux-x64)
+        run: bash .github/scripts/package-release.sh
 
       - name: Create GitHub release
         if: steps.gates.outputs.ready == 'true'
