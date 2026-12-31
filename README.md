@@ -1,5 +1,26 @@
 # Text Filter
 
+This branch contains a microservice web application for the text filter. The original console application remains available.
+
+## Web application
+
+The web stack runs as Docker containers:
+
+- **Orchestrator** accepts an uploaded file of up to 2 GB, streams it to disk, splits it into whitespace-aligned chunks, publishes work to RabbitMQ, scales filter workers, and joins the results. Small filtered results appear on the page. Larger results are offered as a download.
+- **Filter workers** apply the active rule pipeline. The orchestrator starts extra worker containers when the chunk queue grows.
+- **Logging** records worker heartbeats, failures, and throughput.
+- **Angular** shows live worker counts, per-service failure stats, and a rule builder for adding filters. The web container serves the UI and forwards `/api`, `/hubs`, and `/logs` to the backend services.
+
+RabbitMQ carries chunk jobs, chunk results, and status events. Filter rules are chosen in the UI by type and parameters. The default pipeline is the same three filters used by the console app.
+
+```powershell
+docker compose up --build
+```
+
+Open `http://localhost:8080`.
+
+For the home server, run the same Compose file inside the Linux container on Proxmox. Point Cloudflare DNS at that host and let the existing Caddy service reverse-proxy HTTP to port 8080.
+
 C# console application that reads a text file, applies three word filters, and prints the surviving words.
 
 The processing library is `TextFilter.Core`. The console host calls that library through a facade.

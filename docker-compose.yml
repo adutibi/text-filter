@@ -1,0 +1,81 @@
+name: textfilter
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  logging:
+    build:
+      context: .
+      dockerfile: src/TextFilter.Logging/Dockerfile
+    environment:
+      RABBITMQ_URI: amqp://guest:guest@rabbitmq:5672
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  filter-worker:
+    image: textfilter-filter-worker:latest
+    container_name: textfilter-filter-worker
+    build:
+      context: .
+      dockerfile: src/TextFilter.FilterWorker/Dockerfile
+    environment:
+      RABBITMQ_URI: amqp://guest:guest@rabbitmq:5672
+      WORKER_ID: textfilter-filter-worker
+    labels:
+      textfilter.role: filter-worker
+      textfilter.scaled: "false"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  orchestrator:
+    build:
+      context: .
+      dockerfile: src/TextFilter.Orchestrator/Dockerfile
+    user: "0:0"
+    environment:
+      RABBITMQ_URI: amqp://guest:guest@rabbitmq:5672
+      LOGGING_URL: http://logging:8080
+      DATA_PATH: /data
+      DOCKER_ENABLED: "true"
+      DOCKER_ENDPOINT: unix:///var/run/docker.sock
+      WORKER_IMAGE: textfilter-filter-worker:latest
+      WORKER_NETWORK: textfilter_default
+      WORKER_MIN: "1"
+      WORKER_MAX: "8"
+      CHUNKS_PER_WORKER: "2"
+      CHUNK_SIZE_CHARS: "256"
+      MAX_CHUNKS: "2048"
+    volumes:
+      - orchestrator-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      logging:
+        condition: service_started
+      filter-worker:
+        condition: service_started
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - orchestrator
+      - logging
+
+volumes:
+  orchestrator-data:

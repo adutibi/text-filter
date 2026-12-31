@@ -1,0 +1,10 @@
+<div class="progress" role="progressbar" [attr.aria-valuenow]="progress.percent" aria-valuemin="0" aria-valuemax="100">
+  <div class="progress-head">
+    <strong>{{ progress.label }}</strong>
+    <span>{{ progress.percent }}%</span>
+  </div>
+  <div class="track">
+    <div class="fill" [style.width.%]="progress.percent"></div>
+  </div>
+  <p>{{ progress.detail }}</p>
+</div>

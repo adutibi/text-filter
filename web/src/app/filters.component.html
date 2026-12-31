@@ -1,0 +1,57 @@
+<section class="panel">
+  <h2>Active rules</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Enabled</th>
+        <th>Type</th>
+        <th>Parameters</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngFor="let rule of rules">
+        <td><input type="checkbox" [(ngModel)]="rule.enabled" /></td>
+        <td>{{ rule.type }}</td>
+        <td>
+          <label *ngIf="rule.type === 'minimumLength'">
+            Minimum length
+            <input type="number" min="0" [(ngModel)]="rule.parameters['minimumLength']" />
+          </label>
+          <label *ngIf="rule.type === 'containsLetter'">
+            Letter
+            <input maxlength="1" [(ngModel)]="rule.parameters['letter']" />
+          </label>
+          <span *ngIf="rule.type === 'vowelInMiddle'">Vowels a, e, i, o, u</span>
+        </td>
+        <td><button type="button" class="ghost" (click)="removeRule(rule.id)">Remove</button></td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="panel">
+  <h2>Add a filter</h2>
+  <div class="builder">
+    <label>
+      Type
+      <select [(ngModel)]="newType">
+        <option value="vowelInMiddle">Vowel in the middle</option>
+        <option value="minimumLength">Minimum length</option>
+        <option value="containsLetter">Contains letter</option>
+      </select>
+    </label>
+    <label *ngIf="newType === 'minimumLength'">
+      Minimum length
+      <input type="number" min="0" [(ngModel)]="newMinimumLength" />
+    </label>
+    <label *ngIf="newType === 'containsLetter'">
+      Letter
+      <input maxlength="1" [(ngModel)]="newLetter" />
+    </label>
+    <button type="button" (click)="addRule()">Add rule</button>
+    <button type="button" (click)="save()">Save pipeline</button>
+  </div>
+  <p *ngIf="message">{{ message }}</p>
+  <p class="error" *ngIf="error">{{ error }}</p>
+</section>

@@ -1,0 +1,15 @@
+<div class="backdrop" (click)="closed.emit()">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="stats-title" (click)="$event.stopPropagation()">
+    <div class="dialog-head">
+      <h2 id="stats-title">Run statistics</h2>
+      <button type="button" class="ghost" (click)="closed.emit()">Close</button>
+    </div>
+    <p class="job-id">Job {{ job.jobId }}</p>
+    <dl>
+      <div *ngFor="let row of rows()">
+        <dt>{{ row.label }}</dt>
+        <dd>{{ row.value }}</dd>
+      </div>
+    </dl>
+  </div>
+</div>

@@ -14,5 +14,9 @@ package/
 
 text-filter-*.zip
 sample-1gb.txt
+web/node_modules/
+web/dist/
+web/.angular/
+data/
 
 

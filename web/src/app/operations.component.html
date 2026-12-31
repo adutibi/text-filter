@@ -1,0 +1,105 @@
+<section class="summary" *ngIf="live.status() as status">
+  <article class="summary-card healthy">
+    <span class="icon">✓</span>
+    <div>
+      <strong>{{ healthyCount() }}</strong>
+      <span>Healthy</span>
+    </div>
+  </article>
+  <article class="summary-card total">
+    <span class="icon">☰</span>
+    <div>
+      <strong>{{ totalCount() }}</strong>
+      <span>Total Services</span>
+    </div>
+  </article>
+  <article class="summary-card queue">
+    <span class="icon">▤</span>
+    <div>
+      <strong>{{ status.queueDepth }}</strong>
+      <span>Queue depth</span>
+    </div>
+  </article>
+  <article class="summary-card failed">
+    <span class="icon">!</span>
+    <div>
+      <strong>{{ status.totalFailed }}</strong>
+      <span>Failures</span>
+    </div>
+  </article>
+</section>
+<p class="waiting" *ngIf="!live.status()">Waiting for live status...</p>
+
+<section class="monitor">
+  <div class="monitor-toolbar">
+    <h2>Workers</h2>
+    <button type="button" class="ghost" (click)="refresh()">Refresh</button>
+  </div>
+  <div class="honeycomb">
+    <div class="hex-row" *ngFor="let row of hexRows(); let even = even" [class.offset]="!even">
+      <article class="hex" *ngFor="let cell of row" [class.healthy]="cell.tone === 'healthy'" [class.failed]="cell.tone === 'failed'">
+        <div class="hex-inner">
+          <span class="hex-id">{{ cell.id }}</span>
+          <strong>{{ cell.title }}</strong>
+          <span class="hex-score">{{ cell.score }}</span>
+          <span class="hex-state">{{ cell.state }}</span>
+          <div class="hex-stats">
+            <span>{{ cell.leftValue }} {{ cell.leftLabel }}</span>
+            <span>{{ cell.rightValue }} {{ cell.rightLabel }}</span>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+  <p class="updated">Last updated: {{ live.status() ? 'live' : 'waiting' }}</p>
+</section>
+
+<section class="panel">
+  <h2>Service failures</h2>
+  <table *ngIf="live.status() as status">
+    <thead>
+      <tr>
+        <th>Service</th>
+        <th>Instance</th>
+        <th>Failures</th>
+        <th>Last error</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr *ngIf="status.services.length === 0">
+        <td colspan="4">No service failures recorded.</td>
+      </tr>
+      <tr *ngFor="let service of status.services">
+        <td>{{ service.service }}</td>
+        <td>{{ service.instanceId }}</td>
+        <td>{{ service.failures }}</td>
+        <td>{{ service.lastError || '—' }}</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="panel">
+  <h2>Filter a file</h2>
+  <div class="upload">
+    <input type="file" accept=".txt,text/plain" (change)="onFile($event)" />
+    <button type="button" (click)="submit()" [disabled]="busy">Filter</button>
+  </div>
+  <app-job-progress *ngIf="progress" [progress]="progress"></app-job-progress>
+  <p *ngIf="job">Job {{ job.jobId }}: {{ job.state }} ({{ job.completedChunks }}/{{ job.chunkCount }})</p>
+  <p *ngIf="job && !busy">
+    <button type="button" class="ghost" (click)="showStats = true">Show run statistics</button>
+  </p>
+  <p class="error" *ngIf="error">{{ error }}</p>
+  <pre *ngIf="job?.output !== null && job?.output !== undefined">{{ job?.output }}</pre>
+  <p *ngIf="job?.outputReady && (job?.output === null || job?.output === undefined)">
+    <a [href]="downloadUrl(job!.jobId)" download="filtered.txt">Download filtered file</a>
+  </p>
+</section>
+
+<app-job-stats-dialog
+  *ngIf="showStats && job"
+  [job]="job"
+  [uploadMs]="uploadMs"
+  (closed)="closeStats()">
+</app-job-stats-dialog>

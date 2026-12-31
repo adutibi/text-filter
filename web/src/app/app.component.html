@@ -1,0 +1,16 @@
+<header>
+  <div>
+    <p class="eyebrow">Text Filter</p>
+    <h1>Microservices Monitor</h1>
+  </div>
+  <div class="header-actions">
+    <nav>
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Honeycomb View</a>
+      <a routerLink="/filters" routerLinkActive="active">Filters</a>
+    </nav>
+    <span class="live-pill">Auto-Refresh: ON</span>
+  </div>
+</header>
+<main>
+  <router-outlet />
+</main>

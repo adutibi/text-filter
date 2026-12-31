@@ -1,0 +1,11 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/dist/
+.git/
+.perf/
+publish/
+package/
+logs/
+sample-1gb.txt
+*.zip
