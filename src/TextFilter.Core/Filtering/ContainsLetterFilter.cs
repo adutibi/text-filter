@@ -38,14 +38,6 @@ internal sealed class ContainsLetterFilter : WordFilterBase
     {
         ArgumentNullException.ThrowIfNull(core);
 
-        foreach (var character in core)
-        {
-            if (char.ToLowerInvariant(character) == _letter)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return core.Any(character => char.ToLowerInvariant(character) == _letter);
     }
 }

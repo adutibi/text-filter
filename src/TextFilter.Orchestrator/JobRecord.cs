@@ -34,7 +34,7 @@ internal sealed class JobRecord
 
     public string Directory { get; init; } = string.Empty;
 
-    public object Gate { get; } = new();
+    public Lock Gate { get; } = new();
 
     public int CompletedChunks => Completed.Count(done => done);
 

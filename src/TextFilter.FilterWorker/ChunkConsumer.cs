@@ -26,11 +26,11 @@ internal sealed class ChunkConsumer : BackgroundService
         _logger = logger;
     }
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         _bus.Consume<ChunkJob>(RabbitTopology.ChunkQueue, ProcessJob);
         _events.Info($"Filter worker {_workerId} started.");
-        return WaitForStop(stoppingToken);
+        await Task.Delay(Timeout.Infinite, stoppingToken);
     }
 
     private async Task ProcessJob(ChunkJob job)
@@ -73,17 +73,6 @@ internal sealed class ChunkConsumer : BackgroundService
         };
 
         _bus.Publish(RabbitTopology.ResultExchange, RabbitTopology.ResultRoutingKey, result);
-    }
-
-    private static async Task WaitForStop(CancellationToken stoppingToken)
-    {
-        try
-        {
-            await Task.Delay(Timeout.Infinite, stoppingToken);
-        }
-        catch (OperationCanceledException)
-        {
-        }
     }
 
     private static string ReadWorkerId(IConfiguration configuration) =>

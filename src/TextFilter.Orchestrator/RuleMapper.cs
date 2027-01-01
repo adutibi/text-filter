@@ -11,21 +11,50 @@ internal static class RuleMapper
     public static List<FilterRule> ToRules(IEnumerable<FilterRuleDto> rules) =>
         rules.Select(ToRule).ToList();
 
-    public static FilterRuleDto ToDto(FilterRule rule) =>
-        new()
+    public static FilterRuleDto ToDto(FilterRule rule)
+    {
+        var clone = RuleCloner.Clone(rule);
+        return new FilterRuleDto
         {
-            Id = string.IsNullOrWhiteSpace(rule.Id) ? Guid.NewGuid().ToString("N") : rule.Id,
-            Type = rule.Type,
-            Enabled = rule.Enabled,
-            Parameters = new Dictionary<string, string>(rule.Parameters, StringComparer.OrdinalIgnoreCase)
+            Id = clone.Id,
+            Name = clone.Name,
+            Type = clone.Type,
+            Enabled = clone.Enabled,
+            Action = clone.Action,
+            Match = clone.Match,
+            Formula = clone.Formula,
+            Conditions = clone.Conditions.Select(ToDto).ToList(),
+            Parameters = clone.Parameters
         };
+    }
 
     public static FilterRule ToRule(FilterRuleDto dto) =>
-        new()
+        RuleCloner.Clone(new FilterRule
         {
-            Id = string.IsNullOrWhiteSpace(dto.Id) ? Guid.NewGuid().ToString("N") : dto.Id,
+            Id = dto.Id,
+            Name = dto.Name,
             Type = dto.Type,
             Enabled = dto.Enabled,
-            Parameters = new Dictionary<string, string>(dto.Parameters, StringComparer.OrdinalIgnoreCase)
+            Action = dto.Action,
+            Match = dto.Match,
+            Formula = dto.Formula,
+            Conditions = (dto.Conditions ?? []).Select(ToCondition).ToList(),
+            Parameters = dto.Parameters ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        });
+
+    private static FilterConditionDto ToDto(FilterCondition condition) =>
+        new()
+        {
+            Field = condition.Field,
+            Operator = condition.Operator,
+            Value = condition.Value
+        };
+
+    private static FilterCondition ToCondition(FilterConditionDto dto) =>
+        new()
+        {
+            Field = dto.Field,
+            Operator = dto.Operator,
+            Value = dto.Value
         };
 }

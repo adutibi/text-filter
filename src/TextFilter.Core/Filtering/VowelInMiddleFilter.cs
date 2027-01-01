@@ -4,12 +4,17 @@ namespace TextFilter.Core.Filtering;
 
 internal sealed class VowelInMiddleFilter : WordFilterBase
 {
-    private static readonly HashSet<char> Vowels = ['a', 'e', 'i', 'o', 'u'];
+    internal const string DefaultVowels = "aeiou";
+    private readonly HashSet<char> _vowels;
     private readonly IAppLogger _logger;
 
-    internal VowelInMiddleFilter(IWordTokenizer? tokenizer = null, IAppLogger? logger = null)
+    internal VowelInMiddleFilter(
+        IWordTokenizer? tokenizer = null,
+        IAppLogger? logger = null,
+        string vowels = DefaultVowels)
         : base(tokenizer ?? new WordTokenizer(logger), logger ?? NLogAppLogger.For<VowelInMiddleFilter>())
     {
+        _vowels = ParseVowels(vowels);
         _logger = logger ?? NLogAppLogger.For<VowelInMiddleFilter>();
     }
 
@@ -30,7 +35,7 @@ internal sealed class VowelInMiddleFilter : WordFilterBase
         }
     }
 
-    private static bool Evaluate(string core)
+    private bool Evaluate(string core)
     {
         ArgumentNullException.ThrowIfNull(core);
 
@@ -48,6 +53,42 @@ internal sealed class VowelInMiddleFilter : WordFilterBase
         return IsVowel(core[rightMiddle - 1]) || IsVowel(core[rightMiddle]);
     }
 
-    private static bool IsVowel(char value) =>
-        Vowels.Contains(char.ToLowerInvariant(value));
+    private bool IsVowel(char value) =>
+        _vowels.Contains(char.ToLowerInvariant(value));
+
+    internal static HashSet<char> ParseVowels(string vowels)
+    {
+        if (string.IsNullOrWhiteSpace(vowels))
+        {
+            throw new ArgumentException("Vowels must contain at least one letter.", nameof(vowels));
+        }
+
+        var parsed = new HashSet<char>();
+        foreach (var character in vowels)
+        {
+            AddVowel(parsed, character);
+        }
+
+        if (parsed.Count == 0)
+        {
+            throw new ArgumentException("Vowels must contain at least one letter.", nameof(vowels));
+        }
+
+        return parsed;
+    }
+
+    private static void AddVowel(HashSet<char> parsed, char character)
+    {
+        if (char.IsWhiteSpace(character) || character is ',' or ';')
+        {
+            return;
+        }
+
+        if (!char.IsLetter(character))
+        {
+            throw new ArgumentException("Vowels must contain letters only.", nameof(character));
+        }
+
+        parsed.Add(char.ToLowerInvariant(character));
+    }
 }

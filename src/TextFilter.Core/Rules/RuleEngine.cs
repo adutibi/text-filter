@@ -41,11 +41,38 @@ public static class RuleEngine
 
         return rule.Type switch
         {
-            RuleTypes.VowelInMiddle => new VowelInMiddleFilter(tokenizer),
+            RuleTypes.VowelInMiddle => CreateVowelInMiddle(rule, tokenizer),
             RuleTypes.MinimumLength => CreateMinimumLength(rule, tokenizer),
             RuleTypes.ContainsLetter => CreateContainsLetter(rule, tokenizer),
+            RuleTypes.Condition => CreateCondition(rule, tokenizer),
+            RuleTypes.Formula => CreateFormula(rule, tokenizer),
             _ => throw new ArgumentException($"Unknown filter type '{rule.Type}'.", nameof(rule))
         };
+    }
+
+    private static PredicateFilter CreateCondition(FilterRule rule, IWordTokenizer tokenizer)
+    {
+        ConditionEvaluator.Validate(rule);
+        return new PredicateFilter(tokenizer, token => Keep(rule, ConditionEvaluator.Matches(rule, token)));
+    }
+
+    private static PredicateFilter CreateFormula(FilterRule rule, IWordTokenizer tokenizer)
+    {
+        FormulaEngine.Validate(rule.Formula);
+        return new PredicateFilter(tokenizer, token => Keep(rule, FormulaEngine.Matches(rule.Formula, token)));
+    }
+
+    private static bool Keep(FilterRule rule, bool matched)
+    {
+        var keepMatches = string.Equals(rule.Action, RuleActions.Keep, StringComparison.OrdinalIgnoreCase)
+            || (string.IsNullOrWhiteSpace(rule.Action) && rule.Type == RuleTypes.Formula);
+        return keepMatches ? matched : !matched;
+    }
+
+    private static VowelInMiddleFilter CreateVowelInMiddle(FilterRule rule, IWordTokenizer tokenizer)
+    {
+        var vowels = ReadVowels(rule);
+        return new VowelInMiddleFilter(tokenizer, vowels: vowels);
     }
 
     private static MinimumLengthFilter CreateMinimumLength(FilterRule rule, IWordTokenizer tokenizer)
@@ -62,7 +89,9 @@ public static class RuleEngine
 
     private static int ReadInt(FilterRule rule, string name, int fallback)
     {
-        if (!rule.Parameters.TryGetValue(name, out var raw) || string.IsNullOrWhiteSpace(raw))
+        if (rule.Parameters is null
+            || !rule.Parameters.TryGetValue(name, out var raw)
+            || string.IsNullOrWhiteSpace(raw))
         {
             return fallback;
         }
@@ -75,9 +104,24 @@ public static class RuleEngine
         return value;
     }
 
+    private static string ReadVowels(FilterRule rule)
+    {
+        if (rule.Parameters is null
+            || !rule.Parameters.TryGetValue("vowels", out var raw)
+            || string.IsNullOrWhiteSpace(raw))
+        {
+            return VowelInMiddleFilter.DefaultVowels;
+        }
+
+        VowelInMiddleFilter.ParseVowels(raw);
+        return raw;
+    }
+
     private static char ReadLetter(FilterRule rule, string name, char fallback)
     {
-        if (!rule.Parameters.TryGetValue(name, out var raw) || string.IsNullOrWhiteSpace(raw))
+        if (rule.Parameters is null
+            || !rule.Parameters.TryGetValue(name, out var raw)
+            || string.IsNullOrWhiteSpace(raw))
         {
             return fallback;
         }

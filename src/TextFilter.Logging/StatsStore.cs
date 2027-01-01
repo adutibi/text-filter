@@ -63,8 +63,9 @@ internal sealed class StatsStore
     private void EnqueueError(LogEvent log)
     {
         _errors.Enqueue(log);
-        while (_errors.Count > 50 && _errors.TryDequeue(out _))
+        while (_errors.Count > 50)
         {
+            _errors.TryDequeue(out _);
         }
     }
 

@@ -1,0 +1,69 @@
+<div class="helper">
+  <div class="templates">
+    <span>Start from a template</span>
+    <button type="button" class="chip" *ngFor="let template of templates" (click)="useTemplate(template.formula)">
+      {{ template.name }}
+    </button>
+  </div>
+
+  <div class="clause">
+    <label>Look at
+      <select [(ngModel)]="clause.subject">
+        <option *ngFor="let subject of subjects" [value]="subject.id">{{ subject.label }}</option>
+      </select>
+    </label>
+    <label>Check
+      <select [(ngModel)]="clause.fn" (change)="onFunctionChange()">
+        <option *ngFor="let fn of functions" [value]="fn.id">{{ fn.label }}</option>
+      </select>
+    </label>
+    <label *ngIf="selected.extra === 'text'">Text
+      <input [(ngModel)]="clause.extra" />
+    </label>
+    <label *ngIf="selected.extra === 'count' || selected.extra === 'startCount'">
+      {{ selected.extra === 'startCount' ? 'Start' : 'Count' }}
+      <input [(ngModel)]="clause.extra" />
+    </label>
+    <label *ngIf="selected.extra === 'startCount'">Count
+      <input [(ngModel)]="clause.extra2" />
+    </label>
+    <label *ngIf="selected.result !== 'boolean'">Compare
+      <select [(ngModel)]="clause.compare">
+        <option *ngFor="let compare of compares" [value]="compare.id">{{ compare.label }}</option>
+      </select>
+    </label>
+    <label *ngIf="selected.result !== 'boolean'">Value
+      <input [(ngModel)]="clause.value" />
+    </label>
+    <label class="inline">
+      <input type="checkbox" [(ngModel)]="clause.negate" />
+      Not
+    </label>
+  </div>
+
+  <p class="hint">{{ selected.hint }}</p>
+  <p class="snippet">{{ description() }}</p>
+  <div class="actions">
+    <button type="button" (click)="insert('replace')">Use this check</button>
+    <button type="button" class="ghost" (click)="insert('and')">Add with AND</button>
+    <button type="button" class="ghost" (click)="insert('or')">Add with OR</button>
+    <button type="button" class="ghost" (click)="wrapNot()">Wrap formula in NOT</button>
+  </div>
+
+  <label class="formula">
+    Formula
+    <textarea rows="3" [ngModel]="formula" (ngModelChange)="onFormulaInput($event)"></textarea>
+  </label>
+
+  <button type="button" class="ghost guide-toggle" (click)="showGuide = !showGuide">
+    {{ showGuide ? 'Hide function guide' : 'Show function guide' }}
+  </button>
+  <div class="guide" *ngIf="showGuide">
+    <article *ngFor="let fn of functions">
+      <strong>{{ fn.label }}</strong>
+      <code>{{ fn.example }}</code>
+      <p>{{ fn.hint }}</p>
+      <button type="button" class="ghost" (click)="insertExample(fn.example)">Insert example</button>
+    </article>
+  </div>
+</div>

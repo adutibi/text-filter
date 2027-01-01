@@ -8,21 +8,25 @@ internal static class RuleMapper
     public static List<FilterRule> ToRules(IEnumerable<FilterRuleDto> rules) =>
         rules.Select(ToRule).ToList();
 
-    public static FilterRuleDto ToDto(FilterRule rule) =>
-        new()
-        {
-            Id = rule.Id,
-            Type = rule.Type,
-            Enabled = rule.Enabled,
-            Parameters = new Dictionary<string, string>(rule.Parameters, StringComparer.OrdinalIgnoreCase)
-        };
-
     public static FilterRule ToRule(FilterRuleDto dto) =>
-        new()
+        RuleCloner.Clone(new FilterRule
         {
             Id = dto.Id,
+            Name = dto.Name,
             Type = dto.Type,
             Enabled = dto.Enabled,
-            Parameters = new Dictionary<string, string>(dto.Parameters, StringComparer.OrdinalIgnoreCase)
+            Action = dto.Action,
+            Match = dto.Match,
+            Formula = dto.Formula,
+            Conditions = (dto.Conditions ?? []).Select(ToCondition).ToList(),
+            Parameters = dto.Parameters ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        });
+
+    private static FilterCondition ToCondition(FilterConditionDto dto) =>
+        new()
+        {
+            Field = dto.Field,
+            Operator = dto.Operator,
+            Value = dto.Value
         };
 }

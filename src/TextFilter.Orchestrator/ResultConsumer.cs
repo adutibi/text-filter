@@ -14,26 +14,15 @@ internal sealed class ResultConsumer : BackgroundService
         _jobs = jobs;
     }
 
-    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         _bus.Consume<ChunkResult>(RabbitTopology.ResultQueue, HandleResult);
-        return WaitForStop(stoppingToken);
+        await Task.Delay(Timeout.Infinite, stoppingToken);
     }
 
     private Task HandleResult(ChunkResult result)
     {
         _jobs.Apply(result);
         return Task.CompletedTask;
-    }
-
-    private static async Task WaitForStop(CancellationToken stoppingToken)
-    {
-        try
-        {
-            await Task.Delay(Timeout.Infinite, stoppingToken);
-        }
-        catch (OperationCanceledException)
-        {
-        }
     }
 }

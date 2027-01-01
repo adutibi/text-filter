@@ -1,55 +1,143 @@
 <section class="panel">
-  <h2>Active rules</h2>
-  <table>
-    <thead>
-      <tr>
-        <th>Enabled</th>
-        <th>Type</th>
-        <th>Parameters</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr *ngFor="let rule of rules">
-        <td><input type="checkbox" [(ngModel)]="rule.enabled" /></td>
-        <td>{{ rule.type }}</td>
-        <td>
-          <label *ngIf="rule.type === 'minimumLength'">
-            Minimum length
-            <input type="number" min="0" [(ngModel)]="rule.parameters['minimumLength']" />
-          </label>
-          <label *ngIf="rule.type === 'containsLetter'">
-            Letter
-            <input maxlength="1" [(ngModel)]="rule.parameters['letter']" />
-          </label>
-          <span *ngIf="rule.type === 'vowelInMiddle'">Vowels a, e, i, o, u</span>
-        </td>
-        <td><button type="button" class="ghost" (click)="removeRule(rule.id)">Remove</button></td>
-      </tr>
-    </tbody>
-  </table>
+  <div class="panel-head">
+    <div>
+      <h2>Filter pipeline</h2>
+      <p>Each rule keeps or removes words. Rules run from top to bottom, like stacked Excel filters.</p>
+    </div>
+    <button type="button" class="ghost" (click)="applyAssignmentPreset()">Use assignment defaults</button>
+  </div>
+
+  <article class="rule-card" *ngFor="let rule of rules">
+    <div class="rule-toolbar">
+      <label class="inline">
+        <input type="checkbox" [(ngModel)]="rule.enabled" (change)="preview()" />
+        Enabled
+      </label>
+      <input class="name" [(ngModel)]="rule.name" />
+      <span class="badge">{{ rule.type }}</span>
+      <button type="button" class="ghost" (click)="removeRule(rule.id)">Remove</button>
+    </div>
+    <p class="summary">{{ describeRule(rule) }}</p>
+
+    <div class="legacy" *ngIf="rule.type === 'vowelInMiddle'">
+      <label>Vowels
+        <input [(ngModel)]="rule.parameters['vowels']" (change)="preview()" />
+      </label>
+    </div>
+    <div class="legacy" *ngIf="rule.type === 'minimumLength'">
+      <label>Minimum length
+        <input type="number" min="0" [(ngModel)]="rule.parameters['minimumLength']" (change)="preview()" />
+      </label>
+    </div>
+    <div class="legacy" *ngIf="rule.type === 'containsLetter'">
+      <label>Letter
+        <input maxlength="1" [(ngModel)]="rule.parameters['letter']" (change)="preview()" />
+      </label>
+    </div>
+
+    <div *ngIf="rule.type === 'condition'">
+      <div class="builder">
+        <label>Action
+          <select [(ngModel)]="rule.action" (change)="preview()">
+            <option value="remove">Remove matching words</option>
+            <option value="keep">Keep matching words</option>
+          </select>
+        </label>
+        <label>Match
+          <select [(ngModel)]="rule.match" (change)="preview()">
+            <option value="all">All conditions (AND)</option>
+            <option value="any">Any condition (OR)</option>
+          </select>
+        </label>
+      </div>
+      <div class="condition" *ngFor="let condition of rule.conditions; let i = index">
+        <select [(ngModel)]="condition.field" (change)="onFieldChange(rule, i); preview()">
+          <option *ngFor="let field of textFields" [value]="field.id">{{ field.label }}</option>
+          <option *ngFor="let field of numberFields" [value]="field.id">{{ field.label }}</option>
+        </select>
+        <select [(ngModel)]="condition.operator" (change)="preview()">
+          <option *ngFor="let operator of operatorsFor(condition.field)" [value]="operator.id">{{ operator.label }}</option>
+        </select>
+        <input [(ngModel)]="condition.value" (change)="preview()" placeholder="Value or wildcard * ?" />
+        <button type="button" class="ghost" (click)="removeCondition(rule, i); preview()">Remove</button>
+      </div>
+      <button type="button" class="ghost" (click)="addCondition(rule)">Add condition</button>
+    </div>
+
+    <app-formula-helper
+      *ngIf="rule.type === 'formula'"
+      [formula]="rule.formula"
+      (formulaChange)="setFormula(rule, $event)">
+    </app-formula-helper>
+  </article>
 </section>
 
 <section class="panel">
   <h2>Add a filter</h2>
-  <div class="builder">
-    <label>
-      Type
-      <select [(ngModel)]="newType">
-        <option value="vowelInMiddle">Vowel in the middle</option>
-        <option value="minimumLength">Minimum length</option>
-        <option value="containsLetter">Contains letter</option>
+  <div class="tabs">
+    <button type="button" [class.active]="mode === 'condition'" (click)="mode = 'condition'">AutoFilter builder</button>
+    <button type="button" [class.active]="mode === 'formula'" (click)="mode = 'formula'">Formula</button>
+  </div>
+
+  <div *ngIf="mode === 'condition'">
+    <div class="builder">
+      <label>Name
+        <input [(ngModel)]="draftCondition.name" />
+      </label>
+      <label>Action
+        <select [(ngModel)]="draftCondition.action">
+          <option value="remove">Remove matching words</option>
+          <option value="keep">Keep matching words</option>
+        </select>
+      </label>
+      <label>Match
+        <select [(ngModel)]="draftCondition.match">
+          <option value="all">All conditions (AND)</option>
+          <option value="any">Any condition (OR)</option>
+        </select>
+      </label>
+    </div>
+    <div class="condition" *ngFor="let condition of draftCondition.conditions; let i = index">
+      <select [(ngModel)]="condition.field" (change)="onFieldChange(draftCondition, i)">
+        <option *ngFor="let field of textFields" [value]="field.id">{{ field.label }}</option>
+        <option *ngFor="let field of numberFields" [value]="field.id">{{ field.label }}</option>
       </select>
-    </label>
-    <label *ngIf="newType === 'minimumLength'">
-      Minimum length
-      <input type="number" min="0" [(ngModel)]="newMinimumLength" />
-    </label>
-    <label *ngIf="newType === 'containsLetter'">
-      Letter
-      <input maxlength="1" [(ngModel)]="newLetter" />
-    </label>
-    <button type="button" (click)="addRule()">Add rule</button>
+      <select [(ngModel)]="condition.operator">
+        <option *ngFor="let operator of operatorsFor(condition.field)" [value]="operator.id">{{ operator.label }}</option>
+      </select>
+      <input [(ngModel)]="condition.value" placeholder="Value or wildcard * ?" />
+      <button type="button" class="ghost" (click)="removeCondition(draftCondition, i)">Remove</button>
+    </div>
+    <div class="builder">
+      <button type="button" class="ghost" (click)="addCondition(draftCondition)">Add condition</button>
+      <button type="button" (click)="addConditionRule()">Add to pipeline</button>
+    </div>
+  </div>
+
+  <div *ngIf="mode === 'formula'">
+    <p class="hint">Build a check with the helper, or edit the formula directly. <code>word</code> is the current token. A true result keeps the word.</p>
+    <div class="builder">
+      <label>Name
+        <input [(ngModel)]="draftFormula.name" />
+      </label>
+    </div>
+    <app-formula-helper
+      [formula]="draftFormula.formula"
+      (formulaChange)="draftFormula.formula = $event">
+    </app-formula-helper>
+    <button type="button" (click)="addFormulaRule()">Add to pipeline</button>
+  </div>
+</section>
+
+<section class="panel">
+  <h2>Live preview</h2>
+  <label class="formula">
+    Sample text
+    <textarea rows="3" [(ngModel)]="previewText" (change)="preview()"></textarea>
+  </label>
+  <p class="preview-output">{{ previewOutput || 'No surviving words.' }}</p>
+  <div class="builder">
+    <button type="button" class="ghost" (click)="preview()">Refresh preview</button>
     <button type="button" (click)="save()">Save pipeline</button>
   </div>
   <p *ngIf="message">{{ message }}</p>

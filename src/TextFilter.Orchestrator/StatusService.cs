@@ -19,7 +19,7 @@ internal sealed class StatusService
         _bus = bus;
         _scaler = scaler;
         _http = httpClientFactory.CreateClient();
-        _loggingUrl = configuration["LOGGING_URL"] ?? "http://localhost:5082";
+        _loggingUrl = RequiredSetting.Read(configuration, "LOGGING_URL");
     }
 
     public async Task<ClusterStatusDto> GetAsync(CancellationToken cancellationToken)

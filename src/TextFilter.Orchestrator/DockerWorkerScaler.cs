@@ -86,9 +86,9 @@ internal sealed class DockerWorkerScaler : BackgroundService
         {
             await ScaleWorkers(cancellationToken);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException exception)
         {
-            _logger.LogDebug("Worker scaling stopped.");
+            _logger.LogDebug(exception, "Worker scaling stopped.");
         }
         catch (Exception exception)
         {

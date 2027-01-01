@@ -1,3 +1,5 @@
+using System.Net.Http.Json;
+
 namespace TextFilter.ApiE2E;
 
 public sealed class ClusterApiTests : IDisposable
@@ -21,6 +23,22 @@ public sealed class ClusterApiTests : IDisposable
         Assert.Contains(rules, rule => rule.Type == "vowelInMiddle" && rule.Enabled);
         Assert.Contains(rules, rule => rule.Type == "minimumLength" && rule.Enabled);
         Assert.Contains(rules, rule => rule.Type == "containsLetter" && rule.Enabled);
+    }
+
+    [Fact]
+    public async Task PreviewAppliesTheDefaultPipeline()
+    {
+        using var response = await _api.Http.PostAsJsonAsync(
+            "api/rules/preview",
+            new
+            {
+                text = "clean what the sky rhythm",
+                rules = await _api.GetAsync<List<FilterRule>>("api/rules")
+            });
+        response.EnsureSuccessStatusCode();
+        var preview = await response.Content.ReadFromJsonAsync<RulePreview>();
+
+        Assert.Equal("sky", preview?.Output);
     }
 
     public void Dispose() => _api.Dispose();

@@ -8,7 +8,7 @@ public sealed class RabbitBus : IDisposable
 {
     private readonly IConnection _connection;
     private readonly IModel _channel;
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
 
     public RabbitBus(string uri)
     {

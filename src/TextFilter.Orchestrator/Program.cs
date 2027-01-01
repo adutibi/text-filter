@@ -7,17 +7,12 @@ using TextFilter.Orchestrator;
 const long MaxUploadBytes = 2L * 1024 * 1024 * 1024;
 
 var builder = WebApplication.CreateBuilder(args);
-var rabbitUri = builder.Configuration["RABBITMQ_URI"] ?? "amqp://guest:guest@localhost:5672";
+var rabbitUri = RequiredSetting.Read(builder.Configuration, "RABBITMQ_URI");
 var bus = RabbitConnector.Connect(rabbitUri);
 var instanceId = Environment.GetEnvironmentVariable("HOSTNAME") ?? "orchestrator";
 
 builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = MaxUploadBytes);
 builder.Services.Configure<FormOptions>(ConfigureForms);
-builder.Services.AddCors(options =>
-{
-    options.AddDefaultPolicy(policy =>
-        policy.AllowAnyHeader().AllowAnyMethod().AllowAnyOrigin());
-});
 builder.Services.AddSignalR();
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton(bus);
@@ -31,16 +26,16 @@ builder.Services.AddHostedService<ResultConsumer>();
 builder.Services.AddHostedService<StatusBroadcaster>();
 
 var app = builder.Build();
-app.UseCors();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 app.MapGet("/api/status", (StatusService status, CancellationToken ct) => status.GetAsync(ct));
 app.MapGet("/api/rules", (RuleStore store) => RuleMapper.ToDtos(store.Get()));
 app.MapPut("/api/rules", SaveRules);
+app.MapPost("/api/rules/preview", PreviewRules);
 app.MapPost("/api/jobs", StartJob);
 app.MapGet("/api/jobs/{jobId}", GetJob);
 app.MapGet("/api/jobs/{jobId}/output", GetJobOutput);
 app.MapHub<StatusHub>("/hubs/status");
-app.Run();
+await app.RunAsync();
 
 static void ConfigureForms(FormOptions options)
 {
@@ -55,6 +50,20 @@ static IResult SaveRules(List<FilterRuleDto> rules, RuleStore store)
     {
         var saved = store.Save(RuleMapper.ToRules(rules));
         return Results.Ok(RuleMapper.ToDtos(saved));
+    }
+    catch (Exception exception)
+    {
+        return Results.BadRequest(new { error = exception.Message });
+    }
+}
+
+static IResult PreviewRules(RulePreviewRequest request)
+{
+    try
+    {
+        var rules = request.Rules ?? [];
+        var output = RuleStore.Preview(request.Text, RuleMapper.ToRules(rules));
+        return Results.Ok(new RulePreviewResponse { Output = output });
     }
     catch (Exception exception)
     {

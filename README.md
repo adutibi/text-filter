@@ -9,9 +9,9 @@ The web stack runs as Docker containers:
 - **Orchestrator** accepts an uploaded file of up to 2 GB, streams it to disk, splits it into whitespace-aligned chunks, publishes work to RabbitMQ, scales filter workers, and joins the results. Small filtered results appear on the page. Larger results are offered as a download.
 - **Filter workers** apply the active rule pipeline. The orchestrator starts extra worker containers when the chunk queue grows.
 - **Logging** records worker heartbeats, failures, and throughput.
-- **Angular** shows live worker counts, per-service failure stats, and a rule builder for adding filters. The web container serves the UI and forwards `/api`, `/hubs`, and `/logs` to the backend services.
+- **Angular** shows live worker counts, per-service failure stats, and a filter builder for adding filters. The web container serves the UI and forwards `/api`, `/hubs`, and `/logs` to the backend services.
 
-RabbitMQ carries chunk jobs, chunk results, and status events. Filter rules are chosen in the UI by type and parameters. The default pipeline is the same three filters used by the console app.
+RabbitMQ carries chunk jobs, chunk results, and status events. The Filters page builds a pipeline like an Excel AutoFilter: each rule can keep or remove words using AND/OR conditions on length, letters, vowels, and wildcards. Formula mode accepts expressions such as `AND(LEN(word)>=4, VOWELS(word)>=2, NOT(CONTAINS(original,"'")))`. The assignment filters remain available as the default preset. A live preview applies the unsaved pipeline to sample text.
 
 ```powershell
 docker compose up --build

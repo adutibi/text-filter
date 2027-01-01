@@ -6,6 +6,8 @@ internal static class FileChunkSplitter
 {
     public static int WriteChunks(string inputPath, string chunksDirectory, int chunkSizeChars)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(inputPath);
+        ArgumentException.ThrowIfNullOrWhiteSpace(chunksDirectory);
         if (chunkSizeChars <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(chunkSizeChars));

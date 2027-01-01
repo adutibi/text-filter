@@ -9,6 +9,7 @@ COPY src/TextFilter.FilterWorker/TextFilter.FilterWorker.csproj src/TextFilter.F
 COPY src/TextFilter.Logging/TextFilter.Logging.csproj src/TextFilter.Logging/
 COPY src/TextFilter.Console/TextFilter.Console.csproj src/TextFilter.Console/
 COPY SonarLint.xml ./
+COPY .editorconfig ./
 RUN dotnet restore src/TextFilter.Logging/TextFilter.Logging.csproj
 COPY src/TextFilter.Contracts src/TextFilter.Contracts
 COPY src/TextFilter.Messaging src/TextFilter.Messaging

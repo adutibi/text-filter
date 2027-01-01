@@ -14,6 +14,12 @@ internal sealed class ChunkReader : IChunkReader
 
     public IEnumerable<string> ReadChunks(TextReader reader, int chunkSizeChars)
     {
+        Validate(reader, chunkSizeChars);
+        return ReadLoggedChunks(reader, chunkSizeChars);
+    }
+
+    private IEnumerable<string> ReadLoggedChunks(TextReader reader, int chunkSizeChars)
+    {
         using var enumerator = ReadChunksCore(reader, chunkSizeChars).GetEnumerator();
         while (true)
         {
@@ -37,14 +43,17 @@ internal sealed class ChunkReader : IChunkReader
         }
     }
 
-    private static IEnumerable<string> ReadChunksCore(TextReader reader, int chunkSizeChars)
+    private static void Validate(TextReader reader, int chunkSizeChars)
     {
         ArgumentNullException.ThrowIfNull(reader);
         if (chunkSizeChars <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(chunkSizeChars));
         }
+    }
 
+    private static IEnumerable<string> ReadChunksCore(TextReader reader, int chunkSizeChars)
+    {
         var readBuffer = new char[Math.Min(chunkSizeChars, 8192)];
         var chunk = new StringBuilder();
 

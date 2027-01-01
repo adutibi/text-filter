@@ -6,7 +6,7 @@ namespace TextFilter.Orchestrator;
 internal sealed class RuleStore
 {
     private readonly string _path;
-    private readonly object _gate = new();
+    private readonly Lock _gate = new();
     private List<FilterRule> _rules;
 
     public RuleStore(IConfiguration configuration)
@@ -48,8 +48,9 @@ internal sealed class RuleStore
         }
 
         var json = File.ReadAllText(_path);
-        return JsonSerializer.Deserialize<List<FilterRule>>(json, JsonOptions())
+        var loaded = JsonSerializer.Deserialize<List<FilterRule>>(json, JsonOptions())
             ?? DefaultRules.Create().ToList();
+        return loaded.Select(Clone).ToList();
     }
 
     private static void Validate(IEnumerable<FilterRule> rules)
@@ -60,14 +61,15 @@ internal sealed class RuleStore
         }
     }
 
+    public static string Preview(string text, IEnumerable<FilterRule> rules)
+    {
+        var next = rules.Select(RuleCloner.Clone).ToList();
+        Validate(next);
+        return RuleEngine.Apply(text ?? string.Empty, next);
+    }
+
     private static FilterRule Clone(FilterRule rule) =>
-        new()
-        {
-            Id = string.IsNullOrWhiteSpace(rule.Id) ? Guid.NewGuid().ToString("N") : rule.Id,
-            Type = rule.Type,
-            Enabled = rule.Enabled,
-            Parameters = new Dictionary<string, string>(rule.Parameters, StringComparer.OrdinalIgnoreCase)
-        };
+        RuleCloner.Clone(rule);
 
     private static JsonSerializerOptions JsonOptions() =>
         new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };

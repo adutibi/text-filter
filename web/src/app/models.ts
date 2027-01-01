@@ -1,8 +1,23 @@
+export interface FilterCondition {
+  field: string;
+  operator: string;
+  value: string;
+}
+
 export interface FilterRule {
   id: string;
+  name: string;
   type: string;
   enabled: boolean;
+  action: string;
+  match: string;
+  formula: string;
+  conditions: FilterCondition[];
   parameters: Record<string, string>;
+}
+
+export interface RulePreview {
+  output: string;
 }
 
 export interface WorkerStatus {

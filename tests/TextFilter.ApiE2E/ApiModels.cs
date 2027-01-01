@@ -20,9 +20,35 @@ internal sealed class FilterRule
 {
     public string Id { get; set; } = string.Empty;
 
+    public string Name { get; set; } = string.Empty;
+
     public string Type { get; set; } = string.Empty;
 
     public bool Enabled { get; set; }
+
+    public string Action { get; set; } = string.Empty;
+
+    public string Match { get; set; } = string.Empty;
+
+    public string Formula { get; set; } = string.Empty;
+
+    public List<FilterCondition> Conditions { get; set; } = [];
+
+    public Dictionary<string, string> Parameters { get; set; } = [];
+}
+
+internal sealed class FilterCondition
+{
+    public string Field { get; set; } = string.Empty;
+
+    public string Operator { get; set; } = string.Empty;
+
+    public string Value { get; set; } = string.Empty;
+}
+
+internal sealed class RulePreview
+{
+    public string Output { get; set; } = string.Empty;
 }
 
 internal sealed class JobStatus
