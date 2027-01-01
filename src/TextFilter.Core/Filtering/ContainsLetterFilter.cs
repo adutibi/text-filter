@@ -7,6 +7,10 @@ internal sealed class ContainsLetterFilter : WordFilterBase
     private readonly char _letter;
     private readonly IAppLogger _logger;
 
+    /// <summary>Creates the filter that removes words containing the chosen letter.</summary>
+    /// <param name="letter">The letter to search for, ignoring case. Defaults to t.</param>
+    /// <param name="tokenizer">Optional tokenizer. Uses the default tokenizer when omitted.</param>
+    /// <param name="logger">Optional logger. Uses the filter logger when omitted.</param>
     internal ContainsLetterFilter(
         char letter = 't',
         IWordTokenizer? tokenizer = null,
@@ -17,6 +21,8 @@ internal sealed class ContainsLetterFilter : WordFilterBase
         _logger = logger ?? NLogAppLogger.For<ContainsLetterFilter>();
     }
 
+    /// <summary>Returns true when the word core contains the configured letter.</summary>
+    /// <param name="core">The word after leading and trailing punctuation is stripped.</param>
     public override bool ShouldRemove(string core)
     {
         try
@@ -34,6 +40,8 @@ internal sealed class ContainsLetterFilter : WordFilterBase
         }
     }
 
+    /// <summary>Scans the core for the configured letter without regard to case.</summary>
+    /// <param name="core">The word after leading and trailing punctuation is stripped.</param>
     private bool Evaluate(string core)
     {
         ArgumentNullException.ThrowIfNull(core);

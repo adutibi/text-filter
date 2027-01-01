@@ -7,12 +7,17 @@ internal sealed class VowelInMiddleFilter : WordFilterBase
     private static readonly HashSet<char> Vowels = ['a', 'e', 'i', 'o', 'u'];
     private readonly IAppLogger _logger;
 
+    /// <summary>Creates the filter that removes words with a vowel in the middle.</summary>
+    /// <param name="tokenizer">Optional tokenizer. Uses the default tokenizer when omitted.</param>
+    /// <param name="logger">Optional logger. Uses the filter logger when omitted.</param>
     internal VowelInMiddleFilter(IWordTokenizer? tokenizer = null, IAppLogger? logger = null)
         : base(tokenizer ?? new WordTokenizer(logger), logger ?? NLogAppLogger.For<VowelInMiddleFilter>())
     {
         _logger = logger ?? NLogAppLogger.For<VowelInMiddleFilter>();
     }
 
+    /// <summary>Returns true when the middle letter or letters include a vowel.</summary>
+    /// <param name="core">The word after leading and trailing punctuation is stripped.</param>
     public override bool ShouldRemove(string core)
     {
         try
@@ -30,6 +35,8 @@ internal sealed class VowelInMiddleFilter : WordFilterBase
         }
     }
 
+    /// <summary>Checks the centre letter of odd-length words and the centre pair of even-length words.</summary>
+    /// <param name="core">The word after leading and trailing punctuation is stripped.</param>
     private static bool Evaluate(string core)
     {
         ArgumentNullException.ThrowIfNull(core);
@@ -48,6 +55,8 @@ internal sealed class VowelInMiddleFilter : WordFilterBase
         return IsVowel(core[rightMiddle - 1]) || IsVowel(core[rightMiddle]);
     }
 
+    /// <summary>Returns true when the character is a, e, i, o, or u.</summary>
+    /// <param name="value">The character to test, ignoring case.</param>
     private static bool IsVowel(char value) =>
         Vowels.Contains(char.ToLowerInvariant(value));
 }

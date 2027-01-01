@@ -7,11 +7,16 @@ internal sealed class ChunkReader : IChunkReader
 {
     private readonly IAppLogger _logger;
 
+    /// <summary>Creates a chunk reader that can log split failures.</summary>
+    /// <param name="logger">Optional logger. Uses the chunk-reader logger when omitted.</param>
     internal ChunkReader(IAppLogger? logger = null)
     {
         _logger = logger ?? NLogAppLogger.For<ChunkReader>();
     }
 
+    /// <summary>Splits a text reader into chunks that end on whitespace.</summary>
+    /// <param name="reader">The reader that supplies the file contents.</param>
+    /// <param name="chunkSizeChars">The preferred chunk size in characters.</param>
     public IEnumerable<string> ReadChunks(TextReader reader, int chunkSizeChars)
     {
         using var enumerator = ReadChunksCore(reader, chunkSizeChars).GetEnumerator();
@@ -37,6 +42,9 @@ internal sealed class ChunkReader : IChunkReader
         }
     }
 
+    /// <summary>Yields whitespace-aligned chunks from the reader.</summary>
+    /// <param name="reader">The reader that supplies the file contents.</param>
+    /// <param name="chunkSizeChars">The preferred chunk size in characters.</param>
     private static IEnumerable<string> ReadChunksCore(TextReader reader, int chunkSizeChars)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -60,6 +68,11 @@ internal sealed class ChunkReader : IChunkReader
         }
     }
 
+    /// <summary>Reads the next chunk and extends it to the next whitespace boundary.</summary>
+    /// <param name="reader">The reader that supplies the file contents.</param>
+    /// <param name="readBuffer">The temporary buffer used for stream reads.</param>
+    /// <param name="chunk">The buffer that accumulates the current chunk.</param>
+    /// <param name="chunkSizeChars">The preferred chunk size in characters.</param>
     private static string? ReadNextChunk(
         TextReader reader,
         char[] readBuffer,
@@ -83,6 +96,9 @@ internal sealed class ChunkReader : IChunkReader
         return completed;
     }
 
+    /// <summary>Appends characters until the chunk ends on whitespace or the file ends.</summary>
+    /// <param name="reader">The reader that supplies the remaining file contents.</param>
+    /// <param name="chunk">The buffer that holds the current chunk.</param>
     private static void CompleteWordBoundary(TextReader reader, StringBuilder chunk)
     {
         if (chunk.Length > 0 && char.IsWhiteSpace(chunk[^1]))
@@ -102,6 +118,8 @@ internal sealed class ChunkReader : IChunkReader
         }
     }
 
+    /// <summary>Returns the leftover text when the reader reaches the end of the file.</summary>
+    /// <param name="chunk">The buffer that holds any unread remainder.</param>
     private static string? TakeRemaining(StringBuilder chunk)
     {
         if (chunk.Length == 0)

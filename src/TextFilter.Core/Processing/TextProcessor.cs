@@ -12,6 +12,12 @@ internal sealed class TextProcessor : ITextProcessor
     private readonly ProcessingOptions _options;
     private readonly IAppLogger _logger;
 
+    /// <summary>Creates a processor that filters text and files through the supplied pipeline.</summary>
+    /// <param name="pipeline">The filter pipeline applied to text and file chunks.</param>
+    /// <param name="fileReader">Optional file reader. Uses the default reader when omitted.</param>
+    /// <param name="chunkReader">Optional chunk reader. Uses the default reader when omitted.</param>
+    /// <param name="options">Optional chunking and parallelism settings. Uses defaults when omitted.</param>
+    /// <param name="logger">Optional logger. Uses the processor logger when omitted.</param>
     internal TextProcessor(
         IFilterPipeline pipeline,
         ITextFileReader? fileReader = null,
@@ -26,6 +32,8 @@ internal sealed class TextProcessor : ITextProcessor
         _logger = logger ?? NLogAppLogger.For<TextProcessor>();
     }
 
+    /// <summary>Filters the supplied text and returns the surviving words.</summary>
+    /// <param name="input">The text to filter.</param>
     public TextFilterResult ProcessText(string input)
     {
         try
@@ -46,9 +54,14 @@ internal sealed class TextProcessor : ITextProcessor
         }
     }
 
+    /// <summary>Reads a file, filters its contents, and returns the surviving words.</summary>
+    /// <param name="path">The path of the file to read.</param>
     public TextFilterResult ProcessFile(string path) =>
         ProcessFile(path, progress: null);
 
+    /// <summary>Reads a file, filters its contents, and reports progress while large files are processed.</summary>
+    /// <param name="path">The path of the file to read.</param>
+    /// <param name="progress">Optional progress sink that receives values from 0 to 100.</param>
     public TextFilterResult ProcessFile(string path, IProgress<int>? progress)
     {
         try
@@ -77,9 +90,15 @@ internal sealed class TextProcessor : ITextProcessor
         }
     }
 
+    /// <summary>Reads the whole file and applies the filter pipeline once.</summary>
+    /// <param name="reader">The reader for a file below the large-file threshold.</param>
     private string ProcessSmallFile(TextReader reader) =>
         _pipeline.Apply(reader.ReadToEnd());
 
+    /// <summary>Filters a large file in whitespace-aligned chunks and joins the survivors.</summary>
+    /// <param name="reader">The reader for a file at or above the large-file threshold.</param>
+    /// <param name="fileLength">The file size in bytes, used to calculate progress.</param>
+    /// <param name="progress">Optional progress sink that receives values from 0 to 100.</param>
     private string ProcessLargeFile(TextReader reader, long fileLength, IProgress<int>? progress)
     {
         var survivors = new List<string>();
@@ -109,6 +128,8 @@ internal sealed class TextProcessor : ITextProcessor
         return string.Join(" ", survivors);
     }
 
+    /// <summary>Adds the character counts of every chunk in the batch.</summary>
+    /// <param name="batch">The chunks whose lengths should be totalled.</param>
     private static long CountChars(IReadOnlyList<string> batch)
     {
         long total = 0;
@@ -120,6 +141,10 @@ internal sealed class TextProcessor : ITextProcessor
         return total;
     }
 
+    /// <summary>Reports large-file progress as a percentage below 100 until processing finishes.</summary>
+    /// <param name="progress">Optional progress sink that receives values from 0 to 100.</param>
+    /// <param name="processedChars">The number of characters filtered so far.</param>
+    /// <param name="fileLength">The file size in bytes, used as the progress total.</param>
     private static void ReportProgress(IProgress<int>? progress, long processedChars, long fileLength)
     {
         if (progress is null || fileLength <= 0)
@@ -131,9 +156,12 @@ internal sealed class TextProcessor : ITextProcessor
         progress.Report(percent);
     }
 
+    /// <summary>Returns how many chunks to filter together in one round.</summary>
     private int GetBatchSize() =>
         _options.UseParallel ? Math.Max(1, _options.MaxDegreeOfParallelism) : 1;
 
+    /// <summary>Filters a batch of chunks and drops empty results.</summary>
+    /// <param name="batch">The chunks to filter in the current round.</param>
     private IEnumerable<string> FilterChunkBatch(IReadOnlyList<string> batch)
     {
         try
@@ -152,6 +180,8 @@ internal sealed class TextProcessor : ITextProcessor
         }
     }
 
+    /// <summary>Applies the pipeline to each chunk, in parallel when that option is enabled.</summary>
+    /// <param name="batch">The chunks to filter in the current round.</param>
     private string[] FilterBatchCore(IReadOnlyList<string> batch)
     {
         var filtered = new string[batch.Count];

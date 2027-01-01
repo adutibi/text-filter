@@ -8,6 +8,8 @@ namespace TextFilter.Core;
 
 public static class TextFilterFactory
 {
+    /// <summary>Creates the default facade with the three assignment filters.</summary>
+    /// <param name="options">Optional chunking and parallelism settings. Uses defaults when omitted.</param>
     public static ITextFilterFacade CreateDefault(ProcessingOptions? options = null)
     {
         try
@@ -22,6 +24,8 @@ public static class TextFilterFactory
         }
     }
 
+    /// <summary>Builds the default filter pipeline, processor, and facade.</summary>
+    /// <param name="options">Chunking and parallelism settings for file processing.</param>
     private static ITextFilterFacade CreateDefaultCore(ProcessingOptions options)
     {
         var tokenizer = new WordTokenizer();

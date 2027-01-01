@@ -7,6 +7,10 @@ public static class App
 {
     private const string Usage = "Usage: TextFilter --path <file> [--sequential|--parallel] [--quiet]";
 
+    /// <summary>Parses arguments, filters the file, and writes the result or an error.</summary>
+    /// <param name="args">The command-line arguments supplied to the host.</param>
+    /// <param name="output">The writer that receives surviving words.</param>
+    /// <param name="error">The writer that receives usage, progress, and error text.</param>
     public static int Run(string[] args, TextWriter output, TextWriter error)
     {
         try
@@ -33,6 +37,12 @@ public static class App
         }
     }
 
+    /// <summary>Filters the file and writes progress unless quiet mode is enabled.</summary>
+    /// <param name="path">The path of the file to filter.</param>
+    /// <param name="options">Chunking and parallelism settings for the run.</param>
+    /// <param name="quiet">True when progress and timing should be hidden.</param>
+    /// <param name="output">The writer that receives surviving words.</param>
+    /// <param name="error">The writer that receives progress, timing, and error text.</param>
     private static int Process(
         string path,
         ProcessingOptions options,
@@ -54,12 +64,20 @@ public static class App
         return WriteResult(result, output, error);
     }
 
+    /// <summary>Writes the end time and elapsed duration of the run.</summary>
+    /// <param name="error">The writer that receives the timing lines.</param>
+    /// <param name="started">The time processing began.</param>
+    /// <param name="ended">The time processing finished.</param>
     private static void WriteTiming(TextWriter error, DateTime started, DateTime ended)
     {
         error.WriteLine($"End time: {ended:yyyy-MM-dd HH:mm:ss.fff}");
         error.WriteLine($"Completion time: {ended - started}");
     }
 
+    /// <summary>Writes surviving words to output, or the error message to error.</summary>
+    /// <param name="result">The filter result to print.</param>
+    /// <param name="output">The writer that receives surviving words.</param>
+    /// <param name="error">The writer that receives the error message.</param>
     private static int WriteResult(TextFilterResult result, TextWriter output, TextWriter error)
     {
         if (!result.Succeeded)
@@ -72,6 +90,12 @@ public static class App
         return 0;
     }
 
+    /// <summary>Reads command-line arguments into a path, options, and quiet flag.</summary>
+    /// <param name="args">The command-line arguments supplied to the host.</param>
+    /// <param name="path">The file path to process. Defaults to input.txt.</param>
+    /// <param name="options">The processing options built from the flags.</param>
+    /// <param name="quiet">True when --quiet was supplied.</param>
+    /// <param name="error">The parse error message when the arguments are invalid.</param>
     private static bool TryParseArguments(
         string[] args,
         out string path,
@@ -105,6 +129,11 @@ public static class App
         return true;
     }
 
+    /// <summary>Applies one command-line argument to the collected flags.</summary>
+    /// <param name="args">The command-line arguments supplied to the host.</param>
+    /// <param name="index">The current argument index, advanced when --path consumes a value.</param>
+    /// <param name="flags">The flags collected so far.</param>
+    /// <param name="error">The parse error message when the argument is invalid.</param>
     private static bool TryApplyArgument(
         string[] args,
         ref int index,
@@ -130,6 +159,9 @@ public static class App
         return false;
     }
 
+    /// <summary>Sets sequential, parallel, or quiet when the argument is one of those flags.</summary>
+    /// <param name="argument">The current command-line argument.</param>
+    /// <param name="flags">The flags collected so far.</param>
     private static bool TryApplyFlag(string argument, ArgumentFlags flags)
     {
         if (argument.Equals("--sequential", StringComparison.OrdinalIgnoreCase))
@@ -153,6 +185,11 @@ public static class App
         return false;
     }
 
+    /// <summary>Reads the value that follows --path and stores it as the input file.</summary>
+    /// <param name="args">The command-line arguments supplied to the host.</param>
+    /// <param name="index">The index of --path, advanced to the path value on success.</param>
+    /// <param name="flags">The flags collected so far.</param>
+    /// <param name="error">The parse error message when the path value is missing.</param>
     private static bool TrySetNamedPath(
         string[] args,
         ref int index,
@@ -177,6 +214,8 @@ public static class App
         return true;
     }
 
+    /// <summary>Builds processing options from the sequential and parallel flags.</summary>
+    /// <param name="flags">The flags collected from the command line.</param>
     private static ProcessingOptions BuildOptions(ArgumentFlags flags) =>
         new()
         {

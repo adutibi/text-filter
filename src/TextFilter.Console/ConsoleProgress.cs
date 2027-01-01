@@ -6,11 +6,15 @@ internal sealed class ConsoleProgress : IProgress<int>
     private int _lastPercent = -1;
     private bool _started;
 
+    /// <summary>Creates a progress writer that draws a bar on the error stream.</summary>
+    /// <param name="error">The writer that receives the progress bar.</param>
     internal ConsoleProgress(TextWriter error)
     {
         _error = error ?? throw new ArgumentNullException(nameof(error));
     }
 
+    /// <summary>Redraws the progress bar when the percentage changes.</summary>
+    /// <param name="value">The current progress from 0 to 100.</param>
     public void Report(int value)
     {
         var percent = Math.Clamp(value, 0, 100);
@@ -29,6 +33,7 @@ internal sealed class ConsoleProgress : IProgress<int>
         }
     }
 
+    /// <summary>Ends the progress line when processing stopped before 100 percent.</summary>
     internal void Finish()
     {
         if (_started && _lastPercent < 100)
